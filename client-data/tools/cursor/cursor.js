@@ -25,6 +25,13 @@
  */
 
 (function () {
+  // Wait for Tools to be available
+  if (typeof Tools === "undefined") {
+    console.log("Waiting for Tools to be defined...");
+    setTimeout(arguments.callee, 100);
+    return;
+  }
+
   // Code isolation
 
   // Allocate half of the maximum server updates to cursor updates

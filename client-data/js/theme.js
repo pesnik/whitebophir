@@ -70,14 +70,26 @@
       this.updateThemeIcon(theme);
       this.updateAriaPressed(theme);
     },
+    updateColorPresets: function (theme) {
+      // Force update of color presets to reflect theme
+      Tools.getColor(); // This will re-initialize with theme-appropriate colors
 
-    updateAriaPressed: function (theme) {
-      const toggleBtn = document.getElementById("theme-toggle");
-      if (!toggleBtn) return;
-      toggleBtn.setAttribute(
-        "aria-pressed",
-        theme === "dark" ? "true" : "false",
-      );
+      // Update color buttons to show proper contrast indicators
+      const colorButtons = document.querySelectorAll(".colorPresetButton");
+      colorButtons.forEach(function (button) {
+        const color = button.style.backgroundColor;
+        const canvasBg = getComputedStyle(document.documentElement)
+          .getPropertyValue("--canvas-bg")
+          .trim();
+        const contrastRatio = Tools.getContrastRatio(color, canvasBg);
+        if (contrastRatio < 3.0) {
+          button.style.border = "2px solid #ff6b6b";
+          button.style.boxShadow = "0 0 4px rgba(255, 107, 107, 0.5)";
+        } else {
+          button.style.border = "1px solid var(--text-color)";
+          button.style.boxShadow = "";
+        }
+      });
     },
 
     updateThemeIcon: function (theme) {
@@ -101,6 +113,7 @@
       const newTheme = current === "dark" ? "light" : "dark";
       this.setStoredTheme(newTheme);
       this.applyTheme(newTheme);
+      this.updateColorPresets(newTheme);
     },
 
     cleanup: function () {
@@ -114,15 +127,19 @@
 
     init: function () {
       const self = this;
-
       // Apply initial theme
       const current = this.getCurrentTheme();
       this.applyTheme(current);
 
+      // Update color presets when theme changes
+      this.updateColorPresets(current);
+
       // Listen for system theme changes
       this.systemThemeListener = function (e) {
         if (!self.getStoredTheme()) {
-          self.applyTheme(e.matches ? "dark" : "light");
+          const newTheme = e.matches ? "dark" : "light";
+          self.applyTheme(newTheme);
+          self.updateColorPresets(newTheme);
         }
       };
       window

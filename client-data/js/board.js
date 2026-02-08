@@ -24,7 +24,8 @@
  * @licend
  */
 
-var Tools = {};
+// Make Tools available globally for tool scripts
+window.Tools = Tools;
 
 Tools.i18n = (function i18n() {
   var translations = JSON.parse(document.getElementById("translations").text);
@@ -213,6 +214,19 @@ Tools.HTML = {
       elem.style.backgroundColor = button.color;
       if (button.key) {
         elem.title = Tools.i18n.t("keyboard shortcut") + ": " + button.key;
+      }
+
+      // Update color button appearance based on theme contrast
+      const canvasBg = getComputedStyle(document.documentElement)
+        .getPropertyValue("--canvas-bg")
+        .trim();
+      const contrastRatio = Tools.getContrastRatio(button.color, canvasBg);
+      if (contrastRatio < 3.0) {
+        elem.style.border = "2px solid #ff6b6b"; // Red border for low contrast
+        elem.style.boxShadow = "0 0 4px rgba(255, 107, 107, 0.5)";
+      } else {
+        elem.style.border = "1px solid var(--text-color)";
+        elem.style.boxShadow = "";
       }
     });
   },
@@ -669,24 +683,64 @@ Tools.createSVGElement = function createSVGElement(name, attrs) {
   return elem;
 };
 
-Tools.positionElement = function (elem, x, y) {
-  elem.style.top = y + "px";
-  elem.style.left = x + "px";
+Tools.getContrastRatio = function (foreground, background) {
+  const lumA = Tools.getLuminance(foreground);
+  const lumB = Tools.getLuminance(background);
+  return (Math.max(lumA, lumB) + 0.05) / (Math.min(lumA, lumB) + 0.05);
 };
 
-Tools.colorPresets = [
-  { color: "#001f3f", key: "1" },
-  { color: "#FF4136", key: "2" },
-  { color: "#0074D9", key: "3" },
-  { color: "#FF851B", key: "4" },
-  { color: "#FFDC00", key: "5" },
-  { color: "#3D9970", key: "6" },
-  { color: "#91E99B", key: "7" },
-  { color: "#90468b", key: "8" },
-  { color: "#7FDBFF", key: "9" },
-  { color: "#AAAAAA", key: "0" },
-  { color: "#E65194" },
-];
+Tools.getLuminance = function (color) {
+  const rgb = Tools.hexToRgb(color);
+  const r = Tools.relativeLuminance(rgb.r);
+  const g = Tools.relativeLuminance(rgb.g);
+  const b = Tools.relativeLuminance(rgb.b);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+Tools.relativeLuminance = function (channel) {
+  const c = channel / 255;
+  return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+};
+
+Tools.hexToRgb = function (hex) {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result
+    ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16),
+      }
+    : null;
+};
+
+Tools.colorPresets = {
+  light: [
+    { color: "#001f3f", key: "1" }, // Dark blue - works on white
+    { color: "#FF4136", key: "2" }, // Red
+    { color: "#0074D9", key: "3" }, // Blue
+    { color: "#FF851B", key: "4" }, // Orange
+    { color: "#FFDC00", key: "5" }, // Yellow
+    { color: "#3D9970", key: "6" }, // Green
+    { color: "#91E99B", key: "7" }, // Light green
+    { color: "#90468b", key: "8" }, // Purple
+    { color: "#7FDBFF", key: "9" }, // Light blue
+    { color: "#AAAAAA", key: "0" }, // Gray
+    { color: "#E65194" }, // Pink
+  ],
+  dark: [
+    { color: "#4dabf7", key: "1" }, // Light blue - works on dark
+    { color: "#ff6b6b", key: "2" }, // Light red
+    { color: "#4c6ef5", key: "3" }, // Light blue
+    { color: "#ffc107", key: "4" }, // Light orange
+    { color: "#fd7e14", key: "5" }, // Light yellow
+    { color: "#51cf66", key: "6" }, // Light green
+    { color: "#c3e6cb", key: "7" }, // Light light green
+    { color: "#e83e8c", key: "8" }, // Light purple
+    { color: "#73dafc", key: "9" }, // Light light blue
+    { color: "#dee2e6", key: "0" }, // Light gray
+    { color: "#f06595" }, // Light pink
+  ],
+};
 
 Tools.color_chooser = document.getElementById("chooseColor");
 
@@ -694,16 +748,63 @@ Tools.setColor = function (color) {
   Tools.color_chooser.value = color;
 };
 
-Tools.getColor = (function color() {
-  var color_index = (Math.random() * Tools.colorPresets.length) | 0;
-  var initial_color = Tools.colorPresets[color_index].color;
+Tools.getColor = function () {
+  const currentTheme = ThemeManager.getCurrentTheme();
+  const presets = Tools.colorPresets[currentTheme] || Tools.colorPresets.light;
+  const canvasBg = getComputedStyle(document.documentElement)
+    .getPropertyValue("--canvas-bg")
+    .trim();
+
+  // Filter colors to ensure good contrast with canvas background
+  const goodContrastColors = presets.filter(function (colorObj) {
+    const contrastRatio = Tools.getContrastRatio(colorObj.color, canvasBg);
+    return contrastRatio >= 3.0; // WCAG AA minimum for normal text
+  });
+
+  // If no colors have good contrast, fall back to original presets
+  const usableColors =
+    goodContrastColors.length > 0 ? goodContrastColors : presets;
+
+  // NOTE: Existing drawings maintain their original colors for backward compatibility
+  // New drawings use theme-appropriate colors for accessibility
+  const color_index = (Math.random() * usableColors.length) | 0;
+  const initial_color = usableColors[color_index].color;
   Tools.setColor(initial_color);
   return function () {
     return Tools.color_chooser.value;
   };
-})();
+};
 
 Tools.colorPresets.forEach(Tools.HTML.addColorButton.bind(Tools.HTML));
+
+Tools.testColorContrast = function () {
+  const canvasBg = getComputedStyle(document.documentElement)
+    .getPropertyValue("--canvas-bg")
+    .trim();
+  const currentTheme = ThemeManager.getCurrentTheme();
+  const presets = Tools.colorPresets[currentTheme] || Tools.colorPresets.light;
+
+  console.log(
+    `Testing color contrast for ${currentTheme} theme with canvas background: ${canvasBg}`,
+  );
+  console.log("Color\tContrast Ratio\tWCAG AA?\tWCAG AAA?");
+
+  presets.forEach(function (colorObj) {
+    const contrastRatio = Tools.getContrastRatio(colorObj.color, canvasBg);
+    const aa = contrastRatio >= 3.0 ? "YES" : "NO";
+    const aaa = contrastRatio >= 4.5 ? "YES" : "NO";
+    console.log(
+      `${colorObj.color}\t${contrastRatio.toFixed(2)}\t${aa}\t${aaa}`,
+    );
+  });
+};
+
+// Run contrast test on page load
+window.addEventListener("load", function () {
+  setTimeout(function () {
+    Tools.testColorContrast();
+  }, 1000);
+});
 
 Tools.sizeChangeHandlers = [];
 Tools.setSize = (function size() {
