@@ -122,7 +122,9 @@
       const newTheme = current === "dark" ? "light" : "dark";
       this.setStoredTheme(newTheme);
       this.applyTheme(newTheme);
-      this.updateColorPresets(newTheme);
+      if (typeof Tools !== "undefined") {
+        this.updateColorPresets(newTheme);
+      }
     },
 
     cleanup: function () {
@@ -140,15 +142,19 @@
       const current = this.getCurrentTheme();
       this.applyTheme(current);
 
-      // Update color presets when theme changes
-      this.updateColorPresets(current);
+      // Update color presets when theme changes (if Tools is available)
+      if (typeof Tools !== "undefined") {
+        this.updateColorPresets(current);
+      }
 
       // Listen for system theme changes
       this.systemThemeListener = function (e) {
         if (!self.getStoredTheme()) {
           const newTheme = e.matches ? "dark" : "light";
           self.applyTheme(newTheme);
-          self.updateColorPresets(newTheme);
+          if (typeof Tools !== "undefined") {
+            self.updateColorPresets(newTheme);
+          }
         }
       };
       window
