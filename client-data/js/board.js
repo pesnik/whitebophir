@@ -701,7 +701,21 @@ Tools.getContrastRatio = function (foreground, background) {
 };
 
 Tools.getLuminance = function (color) {
-  const rgb = Tools.hexToRgb(color);
+  let rgb;
+  if (color.startsWith("rgb")) {
+    // Parse RGB format: rgb(r, g, b) or rgba(r, g, b, a)
+    const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (match) {
+      rgb = {
+        r: parseInt(match[1]),
+        g: parseInt(match[2]),
+        b: parseInt(match[3]),
+      };
+    }
+  } else {
+    rgb = Tools.hexToRgb(color);
+  }
+  if (!rgb) return 0.5; // Default luminance if color can't be parsed
   const r = Tools.relativeLuminance(rgb.r);
   const g = Tools.relativeLuminance(rgb.g);
   const b = Tools.relativeLuminance(rgb.b);
@@ -759,8 +773,25 @@ Tools.setColor = function (color) {
   Tools.color_chooser.value = color;
 };
 
+Tools.getColor = (function color() {
+  const currentTheme =
+    typeof ThemeManager !== "undefined"
+      ? ThemeManager.getCurrentTheme()
+      : "light";
+  const presets = Tools.colorPresets[currentTheme] || Tools.colorPresets.light;
+  const color_index = (Math.random() * presets.length) | 0;
+  const initial_color = presets[color_index].color;
+  Tools.setColor(initial_color);
+  return function () {
+    return Tools.color_chooser.value;
+  };
+})();
+
 Tools.getColor = function () {
-  const currentTheme = ThemeManager.getCurrentTheme();
+  const currentTheme =
+    typeof ThemeManager !== "undefined"
+      ? ThemeManager.getCurrentTheme()
+      : "light";
   const presets = Tools.colorPresets[currentTheme] || Tools.colorPresets.light;
   const canvasBg = getComputedStyle(document.documentElement)
     .getPropertyValue("--canvas-bg")

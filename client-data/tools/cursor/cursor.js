@@ -38,6 +38,15 @@
   var lastCursorUpdate = 0;
   var sending = true;
 
+  // Define message object before tool registration to avoid undefined reference
+  var message = {
+    type: "update",
+    x: 0,
+    y: 0,
+    color: Tools.getColor(),
+    size: Tools.getSize(),
+  };
+
   var cursorTool = {
     name: "Cursor",
     listeners: {
@@ -56,14 +65,6 @@
   };
   Tools.register(cursorTool);
   Tools.addToolListeners(cursorTool);
-
-  var message = {
-    type: "update",
-    x: 0,
-    y: 0,
-    color: Tools.getColor(),
-    size: Tools.getSize(),
-  };
 
   function handleMarker(x, y) {
     // throttle local cursor updates
