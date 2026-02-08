@@ -1,5 +1,0 @@
-fix: Move Tools function definitions earlier to fix load order issues
-
-- Move sizeChangeHandlers, toolHooks, and getSize definitions before tool registration
-- Fix colorPresets.forEach to handle object structure with light/dark arrays
-- Remove duplicate function definitions
