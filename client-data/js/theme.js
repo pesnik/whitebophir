@@ -92,6 +92,15 @@
       });
     },
 
+    updateAriaPressed: function (theme) {
+      const toggleBtn = document.getElementById("theme-toggle");
+      if (!toggleBtn) return;
+      toggleBtn.setAttribute(
+        "aria-pressed",
+        theme === "dark" ? "true" : "false",
+      );
+    },
+
     updateThemeIcon: function (theme) {
       const toggleBtn = document.getElementById("theme-toggle");
       if (!toggleBtn) return;
