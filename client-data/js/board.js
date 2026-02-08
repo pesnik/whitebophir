@@ -236,6 +236,12 @@ Tools.HTML = {
 
 Tools.list = {}; // An array of all known tools. {"toolName" : {toolObject}}
 
+// Initialize arrays needed before tools are registered
+Tools.sizeChangeHandlers = [];
+Tools.getSize = function () {
+  return Tools.setSize();
+};
+
 Tools.isBlocked = function toolIsBanned(tool) {
   if (tool.name.includes(","))
     throw new Error("Tool Names must not contain a comma");
@@ -591,6 +597,9 @@ Tools.toolHooks = [
     if (typeof tool.onquit !== "function") {
       tool.onquit = function () {};
     }
+    if (typeof tool.onSizeChange !== "function") {
+      tool.onSizeChange = function () {};
+    }
   },
   function compileListeners(tool) {
     //compile listeners into compiledListeners
@@ -777,7 +786,9 @@ Tools.getColor = function () {
   };
 };
 
-Tools.colorPresets.forEach(Tools.HTML.addColorButton.bind(Tools.HTML));
+// Add color buttons for both light and dark themes
+Tools.colorPresets.light.forEach(Tools.HTML.addColorButton.bind(Tools.HTML));
+Tools.colorPresets.dark.forEach(Tools.HTML.addColorButton.bind(Tools.HTML));
 
 Tools.testColorContrast = function () {
   const canvasBg = getComputedStyle(document.documentElement)
@@ -808,7 +819,6 @@ window.addEventListener("load", function () {
   }, 1000);
 });
 
-Tools.sizeChangeHandlers = [];
 Tools.setSize = (function size() {
   var chooser = document.getElementById("chooseSize");
 
@@ -830,10 +840,6 @@ Tools.setSize = (function size() {
     return parseInt(chooser.value);
   };
 })();
-
-Tools.getSize = function () {
-  return Tools.setSize();
-};
 
 Tools.getOpacity = (function opacity() {
   var chooser = document.getElementById("chooseOpacity");
