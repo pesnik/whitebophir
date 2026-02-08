@@ -24,6 +24,8 @@
  * @licend
  */
 
+var Tools = {};
+
 // Make Tools available globally for tool scripts
 window.Tools = Tools;
 
